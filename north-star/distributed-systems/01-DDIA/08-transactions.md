@@ -580,3 +580,28 @@ Materializing conflicts
 
 Serializable isolation is the **strongest isolation level**
 - it guarantees that even through transactions may execute in parallel, the end result is the same as if they had executed one at a time, serially, without any concurrency
+  - in other words, the database prevents all possible race conditions
+- why isn't everyone using it?
+  - it relates to **options for implenetation** and **how they perform**
+  - most databases use one of three techniques
+    - literally executing transactions in a serial order
+    - two-phase locking, which for several decades was the only viable option
+    - optimistic concurrency techniques such as serializable snapshot isolation
+
+---
+### Actual Serial Execution
+
+- Execute only one transaction at a time, in serial order, on a single thread.
+  - completely sidestep the problem of detecting and preventing conflicts between transactions
+  - the resulting isolation is by definition serializable
+- what makes single-threaded execution **possible**?
+  - **RAM** became **cheap** enough that for many use cases, it is now feasible to keep the entire active dataset in memory 
+    - transactions can execute much faster than if they have to wait for data to be loaded from disk
+  - **OLTP transactions** are usually **short** and make only a small number of reads and writes 
+    - **long-running analytical queries** are typically read-only, so they can be run on a consistent snapshot outside of the serial execution loop
+- a systen designed for a single-threaded execution can sometimes **perform better** than a system that supports **concurrency**
+  - because it can avoid the coordination overhead of locking
+  - but its throughput is limited to that of a single CPU core
+  - to make the most of that single thread, transactions need to be structured differently from their traditional form
+
+Encapsulating transactions in stored procedures
