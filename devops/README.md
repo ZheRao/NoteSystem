@@ -115,6 +115,7 @@ These documents explain:
     * [crop-plan-patterns-part-2](./foundations/mechanisms/frontend/15-cp-patterns-p2.md)
     * [crop-plan-patterns-part-3](./foundations/mechanisms/frontend/16-cp-patterns-p3.md)
     * [qbo-config-and-monthly-allocation-patterns](./foundations/mechanisms/frontend/17-qbo-patterns.md)
+    * [debt-schedule-patterns](./foundations/mechanisms/frontend/18-debt-schedule-patterns.md)
 * **Core Mechanics**
   * [complete-JS-tutorial](./foundations/mechanisms/frontend/06-js-react-foundations.md)
   * [functions](./foundations/mechanisms/frontend/05-functions.md)
