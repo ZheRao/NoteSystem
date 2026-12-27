@@ -19,7 +19,7 @@ NoSQL movements
 - nonrelational (NoSQL) databases aimed to **improve upon the relational** status quo by 
   - offering a choice of new data models
   - including replication and sharding by default
-- **transacctions** were the main **casualty** of this movement
+- **transactions** were the main **casualty** of this movement
   - many of this generation of databases abandoned transactions entirely
   - or refined the word to describe a much weaker set of guarantees than had previously been understood
 - the **hype around NoSQL distributed databases** led to a popular belief that 
@@ -605,3 +605,66 @@ Serializable isolation is the **strongest isolation level**
   - to make the most of that single thread, transactions need to be structured differently from their traditional form
 
 Encapsulating transactions in stored procedures
+- in the early days
+  - the intention was that a database transaction could encompass an entire flow of user activity
+    - e.g., booking an airline ticket is a multistage process
+      - searching for routes, fares, and available seats
+      - deciding on an itinerary
+      - booking seats on each of the flights of the itinerary
+      - entering passenger details
+      - making payments
+  - however, if a database transaction **needs to wait for input** from a user, the database needs to support a potentially **huge number of concurrent** transactions, most of them idle
+    - most databases **cannot do that efficiently**, so almost all OLTP applications keep transactions short by avoiding interactively waiting for a user within a transactions
+    - on the web, this means that a transaction is **committed within the same HTTP request** - a transaction does not span multiple requests
+      - a new HTTP request starts a new transaction
+- in this interactive style of transaction, a lot of **time** is spent in network **communication** between the **application** and the **database**
+  - if you were to disallow concurrency in the database and process only one transaction at a time, 
+    - the throughput would be dreadful because the database would spend most of its time waiting for the application to issue the next query for the current transaction
+    - in this kind of database, it's necessary to process multiple transactions concurrently in order to get **reasonable performance**
+  - for this reason, systems with **single-threaded serial** transaction processing **don't allow interactive** multistatement transactions
+    - instead, the application must either 
+      - limit itself to transactions containing a single statement
+      - or submit the entire transaction code to the database ahead of time, as a **stored procedure** 
+- the difference between interactive transactions and stored procedures is illustrated below  
+    ![alt text](images/0807.png)
+  - provided that all data required by a transaction is in memory, the stored procedure can execute very quickly, without waiting for any network or disk I/O
+
+
+Pros and cons of stored procedures
+- they have gained **bad reputation** for various reasons
+  - traditionally, each database vendor had its own language for stored procedures
+    - these languages haven't kept up with developments in general-purpose programming languages
+    - so they look **quite ugly** and archiaic from today's point of view
+    - and they **lack the ecosystem of libraries** that you find wich most modern programming languages
+  - code running in a database is **difficult to manage**
+    - compared to an application server, it's 
+      - harder to debug, 
+      - more awkward to keep in version control and deploy, 
+      - trickier to test
+      - difficult to integrate with a metrics collection system for monitoring
+  - a database is often much **more performance-sensitive** than an application server
+    - because a single database instance is often **shared** by many application servers
+    - a badly written stored procedure in a database can cause much more trouble than equivalent badly written code in an application server
+      - (e.g., using a lot of memory or CPU time, or even causing a crash)
+  - in a multitenant system that allows tenants to write their own stored procedures, it's a security risk to execute untrusted code in the same process as the database kernel
+- however, those issues can be overcome
+  - modern implementations of stored procedures have abandoned PL/SQL and use existing general-purpose programming languages instead
+    - VoltDB uses Java or Groovy
+    - Datomic uses Java or Clojure
+    - Redis uses Lua
+    - and MongoDB uses JavaScript
+- stored procedures are also **useful** when **application logic** can't easily be embedded elsewhere
+  - applications that use GraphQL, for example, might directly expose their database through a GraphQL proxy
+    - if the proxy doesn't support complex valication logic, you can embed such logic directly in the database by using a stored procedure
+  - if the database doesn't support stored procedures, you will have to deploy a validation service between the proxy and the database to do validation
+- with stored procedures and in-memory data, executing all transactions on a single thread becomes feasible
+  - when stored procedures don't need to wait for I/O and avoid the overhead of other concurrency control mechanisms, 
+  - they can achieve quite good throughput on a single thread
+- VoltDB also uses stored procedures for **replication**
+  - instead of copying a transaction's writes from one node to another, it executes the same stored procedure on each replica
+  - VoltDB therefore requires that stored procedures are **deterministic**
+    - (when run on different nodes, they must produce the same result)
+    - if a transaction needs to use the current date and time, for example, it must do so through special deterministic APIs
+    - this approach is called **state machine replication** (return on Chapter 10)
+
+Sharding
