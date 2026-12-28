@@ -668,3 +668,21 @@ Pros and cons of stored procedures
     - this approach is called **state machine replication** (return on Chapter 10)
 
 Sharding
+- bottleneck
+  - executing all transactions serially makes concurrency control much simpler
+    - but it limites the transaction throughput of the database to the speed of a single CPU core on a single machine
+  - read-only transactions may execute elsewhere, using snapshot isolation
+  - but for applications with high write throughput, the single-threaded transaction processor can become a serious bottleneck
+- to scale to multiple CPU cores and multiple nodes, you can shard your data (see Chapter 7)
+  - if you can find a way of sharding your dataset so that each transaction needs to read and write data only **within a single shard**
+    - then each shard can have its own transaction processing thread running independently from the others
+  - you can give each CPU core its own shard, which allows your transaction throughput to scale linearly with the number of CPU cores
+- however, for any transaction that needs to **access multiple shards**, 
+  - the database must coordinate the transaction across all the shards that it touches
+  - the stored procedure needs to be performed in lockstep across all shards to ensure serializability across the whole system
+  - since cross-shard transactions have additional coordination overhead, they are vastly slower than single-shard transactions
+- whether transactions can be single-shard depends very much on the structure of the data used by the application
+  - simple key-value data can often be sharded very easily, but data with multiple secondary indexes is likely to require a lot of cross-shard coordination
+
+---
+### Two-Phase Locking
