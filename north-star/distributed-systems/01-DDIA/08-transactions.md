@@ -686,3 +686,60 @@ Sharding
 
 ---
 ### Two-Phase Locking
+
+- recall locks that prevent **dirty writes**
+  - if two transactions concurrently try to write to the same object, 
+  - the lock ensures that the second writer must wait until the first one has finished its transaction
+- 2PL is similar, but it makes lock requirements **much stronger**
+  - several transations are allowed to **concurrently read** the same object as long as **nobody is writing to it**
+  - but as soon as anyone wants to **write** (modify or delete) an object, **exclusive access** is required
+    - if transaction A has read an object and transaction B wants to write to that object, B must wait until A commits or aborts
+      - this ensures B can't change the object unexpectedly behind A's back
+    - if A has written an object and B wants to read that object, B must wait until A commits or aborts
+      - reading **an old version** of the object is not acceptable under 2PL
+- in 2PL, writers don't just block other writers; they also **block readers**, and vice versa 
+  - the mantra of snapshot isolation captures this key difference between snapshot isolation and 2PL 
+    - (readers never block writers, and writers never block readers)
+  - it provides **serializability**, it protects against all the race conditions discussed earlier, including **lost updates** and **write skew**
+
+Implementation of 2PL
+- the blocking of readers and writers is implemented by having a lock on each object in the database
+  - the lock can either in **shared mode** or in **exclusive mode** (also known as a *multi-reader single-writer* lock), it is used as follows
+    - if a transaction wants to **read** an object, it must first acquire the **lock in shared mode**
+      - if another transaction already **has an exclusive lock** on the object, these transactions must **wait**
+    - if a transaction wants to **write** to an object, it must first acquire the **lock in exclusive mode**
+      - **no other** transaction may hold the **lock** at the same time (either in shared or in exclusive mode)
+      - if there's any existing lock on the object, the transaction must wait
+    - if a transaction first reads and then writes an object, 
+      - it may upgrade its shared lock to an exclusive lock
+      - the upgrade works the same way as getting an exclusive lock directly
+    - after a transaction has acquired the lock, it must continue to hold the lock until the end of the transaction (commit or abort)
+- deadlock
+  - since so many locks are in use, it can happen quite easily that transaction A is stuck waiting for transaction B to release its lock, and vice versa
+  - the database automatically detects deadlocks between transactions and aborts one of them so that the others can make progress
+
+
+Performance of 2PL
+- transaction throughput and response times of queries are **significantly worse** under 2PL than under weak isolation
+  - this is partly due to the **overhead** of acquiring and releasing all those locks
+  - more importantly, it's due to **reduced concurrency**
+    - if two concurrent transactions try to do anything that may in any way result in race condition, one has to wait for the other to complete
+    - for example, if you have a transaction that needs to read an entire table
+      - that transaction has to take a shared lock on the entire table
+      - the transaction first has to wait until all in-progress transactions writing to that table have completed
+      - then, while the whole table is being read, all other transactions that want to write to that table are blocked until the big read-only transaction commits
+- therefore, databases running 2PL can have quite unstable latencies, and they can be very slow at high percentiles
+  - transaction timeouts and slow query monitoring are used to detect and limit misbehaving queries
+- deadlocks can be an additional performance problem
+  - when a transaction is aborted because deadlock and is retired, it needs to do its work all over again
+
+Predicate locks
+- recall phantoms
+  - one transaction changing the results of another transaction's search query
+  - a database with serializable isolation must **prevent phantoms**
+- in the meeting room booking example
+  - if one transaction has searched for existing bookings for a room within a certain time window
+  - another transaction is not allowed to concurrently insert or update another booking for the same room and time range
+- we need **predicate lock** to implement this
+  - it works similarly to the shared/exclusive lock
+  - but rather than belonging to a particular object (e.g., one row in a table), it belongs to all objects that match a search condition
