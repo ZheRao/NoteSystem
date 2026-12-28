@@ -1,4 +1,4 @@
-# CS50 — Arrays
+# Part 1 — Arrays
 
 ## Compilation
 
@@ -309,3 +309,94 @@ strings are character arrays + a termination convention
 The central idea is:
 
 > **Data structures that appear abstract at the programming-language level ultimately have concrete representations in memory.**
+
+
+# Part 2 — Algorithms
+
+## 1. Selection Sort
+
+**Mechanism:**
+
+- At each position, traverse the remaining unsorted portion of the array to find the smallest element.
+- Swap the current element with the smallest element found.
+- Advance to the next position and repeat.
+
+**Time complexity:**
+
+- Worst case: Θ(n²)
+- Best case: Θ(n²)
+
+Even if the array is already sorted, selection sort must examine every remaining element at each position to determine the minimum.
+
+Total comparisons: (n − 1) + (n − 2) + ... + 1.
+
+## 2. Bubble Sort
+
+**Mechanism:**
+
+- Starting from the leftmost position, compare each pair of adjacent elements.
+- Swap them if the right element is smaller than the left element.
+- Each pass pushes the largest remaining unsorted element to its correct position on the right.
+- Repeat until the array is sorted.
+
+**Time complexity:**
+
+- Worst case: Θ(n²)
+- Best case (without early termination): Θ(n²)
+
+**Optimization — Early Termination:**
+
+If no swaps occur during an entire pass, the array is already sorted, and the algorithm can terminate immediately.
+
+This improves the best-case complexity to Θ(n), requiring only n − 1 comparisons.
+
+## 3. Merge Sort
+
+### Recursion
+
+A recursive function must satisfy two conditions to ensure termination:
+
+- **Recursive case:** Each recursive call reduces the problem toward the base case.
+- **Base case:** A stopping condition where no further recursion is necessary.
+
+### Mechanism
+
+1. If the array contains zero or one element, return it.
+2. Divide the array into two halves.
+3. Recursively sort the left half.
+4. Recursively sort the right half.
+5. Merge the two sorted halves.
+
+**Merging:**
+
+- Maintain one pointer for each sorted half.
+- Compare the elements at both pointers.
+- Append the smaller element to the resulting array and advance its corresponding pointer.
+- Once either half is exhausted, append the remaining elements from the other half.
+
+### Time Complexity
+
+- Dividing the problem in half recursively produces approximately log₂(n) levels.
+- At each merging level, all n elements are collectively processed.
+
+Therefore:
+
+**Θ(n × log n) = Θ(n log n)**
+
+Both best-case and worst-case time complexities are Θ(n log n) for standard merge sort.
+
+## Summary
+
+| Algorithm | Best Case | Worst Case |
+|---|---|---|
+| Selection Sort | Θ(n²) | Θ(n²) |
+| Bubble Sort (optimized) | Θ(n) | Θ(n²) |
+| Merge Sort | Θ(n log n) | Θ(n log n) |
+
+**Notation:**
+
+- O — asymptotic upper bound.
+- Ω — asymptotic lower bound.
+- Θ — asymptotically tight bound.
+
+**Core takeaway:** Algorithmic complexity can be derived from the structure of the computation rather than memorized. Merge sort demonstrates how divide and conquer can reduce computational complexity from quadratic to linearithmic growth.
